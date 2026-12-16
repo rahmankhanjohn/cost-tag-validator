@@ -5,15 +5,16 @@ Check the tagging taxonomy before finance asks you for cost per customer.
 ## What it does
 
 Reads Terraform, Helm, and YAML files and checks every tagged resource against a taxonomy:
-- Missing keys (tenant_id, environment, service)
-- Case conflicts (cust_88213 vs CUST_88213)
-- Unrecognized keys
-- Values that do not match expected patterns
+- Missing mandatory keys (tenant_id, environment, service, cost_center, owner) and a missing tenancy key
+- Case conflicts on tenant_id, service, cost_center or owner (cust_88213 vs CUST_88213)
+- A tenancy value that is neither shared nor dedicated
+- An environment that is not prod, staging or dev
+- A key that is present but empty
 
 ## Key files
 
 - cost_tag_validator.py: main CLI tool (argparse)
-- test_cost_tag_validator.py: 9 tests
+- test_cost_tag_validator.py: 20 tests
 
 ## CLI usage
 
@@ -29,6 +30,7 @@ Reads Terraform, Helm, and YAML files and checks every tagged resource against a
 
 - 0: no issues found
 - 1: issues found
+- 2: path does not exist or is not a directory
 
 ## Design patterns
 

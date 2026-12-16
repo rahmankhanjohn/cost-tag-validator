@@ -18,6 +18,7 @@ Usage:
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -112,6 +113,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     root = Path(args.path).resolve()
+    if not root.exists():
+        print('Error: %s not found' % root, file=sys.stderr)
+        return 2
+    if not root.is_dir():
+        print('Error: %s is not a directory' % root, file=sys.stderr)
+        return 2
     resources = 0
     tagged = 0
     problems = []
@@ -161,10 +168,11 @@ def main(argv=None):
         parts = ['Cost tagging: %d of %d tagged resources carry the full 5-key taxonomy (%.0f%% attributable).'
                  % (tagged, resources, attributable)]
         if case_conflicts:
-            parts.append('Case conflicts on %d keys, for example %s.'
-                         % (len(case_conflicts),
-                            ', '.join(c['variants'][0] + ' vs ' + c['variants'][1]
-                                      for c in case_conflicts[:2])))
+            count = len(case_conflicts)
+            label = 'key' if count == 1 else 'keys'
+            examples = ', '.join(c['variants'][0] + ' vs ' + c['variants'][1]
+                                 for c in case_conflicts[:2])
+            parts.append('Case conflicts on %d %s: %s.' % (count, label, examples))
         if problems:
             parts.append('%d resources are missing keys.' % len(problems))
         parts.append('Checked %s.' % time.strftime('%Y-%m-%d'))
@@ -198,6 +206,7 @@ def main(argv=None):
         lines.append('')
     lines.append('  Shared resources need a split method agreed with finance,')
     lines.append('  then written down and applied the same way every month.')
+    print('\n'.join(lines))
     return 1 if problems or case_conflicts else 0
 
 
