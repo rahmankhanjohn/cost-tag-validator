@@ -43,4 +43,4 @@ Reads Terraform, Helm, and YAML files and checks every tagged resource against a
 ## Related
 
 - Article 20: "Cost Per Customer: The Number Your Bill Never Shows"
-- XERJ Corpus Hub: not yet selected
+- XERJ Corpus Hub: corpus live on the hub, whole repository at a pinned commit, agreed 2026-10-30
