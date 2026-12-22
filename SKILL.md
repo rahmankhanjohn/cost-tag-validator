@@ -1,82 +1,135 @@
 ---
-name: Cloud Cost Tagging Audit & Fix
-description: Reads your Terraform, Helm, and YAML files, audits cost tagging, and hands back corrected configuration files ready to commit. Finds missing keys, case conflicts, and invalid values. Generates the fix, not just the diagnosis.
+name: Cloud Cost Tagging Validator
+description: Validates the 5-key cost tagging taxonomy against Terraform, Helm, and YAML files before finance asks for cost per customer. Finds missing keys, invalid tenancy values, and case conflicts that silently split a monthly report. Reports the attributable share of your estate.
 category: finops
-tags: cost-tags, tags, terraform, helm, yaml, finops, cost-allocation, validation
+tags: finops, cost-allocation, terraform, helm, yaml, tagging, validation, python
 license: MIT
 language: python
-price: 29
+---
 
 ## Overview
 
-Cost Tag Validator reads Terraform, Helm, and YAML configuration files to validate cost tagging taxonomies. It finds missing keys, invalid tenancy values, and case conflicts that silently split a monthly report into groups nobody can explain. Reports the attributable share per namespace.
+Validates the 5-key cost tagging taxonomy (tenant_id, environment, service, cost_center, owner) against Terraform, Helm, and YAML configuration files before finance asks for cost per customer. Finds missing keys, invalid tenancy values, and case conflicts that silently split a monthly report into groups nobody can explain.
 
 ## Requirements
 
-- Python 3.10+
-- Access to Terraform (.tf), Helm values (.yaml/.yml), or YAML configuration files on the local filesystem
+- Python 3.10+ (zero dependencies, standard library only)
+- Access to Terraform, Helm values, or YAML configuration files on the local filesystem
 
 ## How to Run
 
-This plugin reads Terraform, Helm values, and YAML configuration files to validate cost tagging taxonomies.
+The script uses only the Python standard library. No pip install required.
 
-Run the CLI:
-
-```bash
-python cost-tag-validator.py --path ./infrastructure/terraform
-```
-
-Or point it at a specific file:
+Run the CLI with a positional path argument:
 
 ```bash
-python cost-tag-validator.py --path ./helm/values.yaml
+python cost_tag_validator.py ./infrastructure/terraform
 ```
 
-Or a directory:
+Or a specific file:
 
 ```bash
-python cost-tag-validator.py --path ./k8s-manifests/
+python cost_tag_validator.py ./helm/values.yaml
 ```
+
+Or the current directory:
+
+```bash
+python cost_tag_validator.py
+```
+
+Use --json for machine-readable output:
+
+```bash
+python cost_tag_validator.py ./infrastructure/terraform --json
+```
+
+Use --report for one paste-ready summary line:
+
+```bash
+python cost_tag_validator.py ./infrastructure/terraform --report
+```
+
+Exit code 0 if all tagged, 1 if problems found.
 
 ## Output Example
 
 ```
-Namespace: team-alpha | TotalCost: 300.00 | UntaggedCost: 45.00 | TaggedCost: 255.00
-Namespace: team-beta | TotalCost: 200.00 | UntaggedCost: 200.00 | TaggedCost: 0.00
-Namespace: team-gamma | TotalCost: 100.00 | UntaggedCost: 0.00 | TaggedCost: 100.00
+Cost tag validator
+==================================================================
+  Path                    /home/user/infrastructure/terraform
+  Tagged resources found  12
+  Fully compliant         5
+  Attributable            42%
 
-Total shared pool: 600.00
-Attributed: 600.00
-Untagged: 245.00
+  Missing or invalid keys
+    main.tf          tenant_id         no tenant_id on this resource  (missing_key)
+    main.tf          tenancy           no tenancy, shared resources need this to be split  (missing_key)
+    outputs.tf       cost_center       no cost_center on this resource  (missing_key)
+
+  Case conflicts (these split your reports)
+    owner            Team-Payments vs team-payments
+    cost_center      Eng-42 vs eng-42
+
+  Shared resources need a split method agreed with finance,
+  then written down and applied the same way every month.
+```
+
+## Report mode output
+
+```
+Cost tagging: 5 of 12 tagged resources carry the full 5-key taxonomy (42% attributable). Case conflicts on 2 keys: Team-Payments vs team-payments, Eng-42 vs eng-42. 7 resources are missing keys. Checked 2026-12-23.
+```
+
+## JSON output
+
+```json
+{
+  "root": "/home/user/infrastructure/terraform",
+  "resources_scanned": 12,
+  "resources_fully_tagged": 5,
+  "attributable_percent": 42.0,
+  "problems": [
+    {
+      "file": "main.tf",
+      "issues": [
+        ["missing_key", "tenant_id", "no tenant_id on this resource"],
+        ["missing_key", "tenancy", "no tenancy, shared resources need this to be split"]
+      ]
+    }
+  ],
+  "case_conflicts": [
+    {
+      "key": "owner",
+      "variants": ["Team-Payments", "team-payments"]
+    }
+  ]
+}
 ```
 
 ## What This Skill Does
 
-1. Reads Terraform (.tf), Helm values (.yaml/.yml), and YAML configuration files
-2. Identifies namespace keys and their associated costs
-3. Detects missing namespaces - those without cost attribution
-4. Finds case conflicts in namespace names (e.g., "team-alpha" vs "team-alpha") that silently split costs
-5. Reports unattributed cost per namespace
-6. Reports per-namespace totals: total cost, untagged cost, tagged cost
+1. Walks a directory tree reading Terraform (.tf), Helm values (.yaml/.yml), and YAML or JSON files
+2. Extracts tag blocks: Terraform `tags = { key = "value" }`, YAML indented `tags:` blocks, and JSON `"tags": { ... }`
+3. Validates each tag block against 5 required keys: tenant_id, environment, service, cost_center, owner
+4. Checks the tenancy key: must be "shared" or "dedicated"
+5. Validates environment values: must be prod, staging, or dev
+6. Detects case conflicts in owner, cost_center, service, and tenant_id values that silently split monthly reports
+7. Reports the attributable percentage: how many tagged resources carry the full taxonomy
+
+## What This Skill Does NOT Do
+
+- Does not generate corrected files or fixes (it diagnoses only)
+- Does not report cost amounts or namespace cost breakdowns
+- Does not connect to cloud provider APIs or billing systems
+- Does not validate AWS resource tags or Azure resource tags directly
 
 ## Use Cases
 
-- **FinOps cost tagging validation**: Find which namespaces have untagged costs that finance can't attribute
+- **FinOps cost tagging validation**: Find which resources have missing or inconsistent tags before finance asks for cost per customer
 - **Pre-deployment validation**: Run before deploying Terraform changes to catch tagging errors
-- **Cost allocation auditing**: Find which namespaces carry untagged cost that should be billed to teams
-- **Multi-cloud cost attribution**: Find what would break if infrastructure moved to another cloud
-
-## Example Output
-
-```
-Namespace: team-alpha | TotalCost: 300.00 | UntaggedCost: 45.00 | TaggedCost: 255.00
-Namespace: team-beta | TotalCost: 200.00 | UntaggedCost: 200.00 | TaggedCost: 0.00
-Namespace: team-gamma | TotalCost: 100.00 | UntaggedCost: 0.00 | TaggedCost: 100.00
-
-Total shared pool: 600.00
-Attributed: 600.00
-Untagged: 245.00
-```
+- **CI/CD integration**: Use --json flag with exit code to block PRs with untagged resources
+- **Cost allocation auditing**: Find which resources carry untagged cost that should be billed to teams
 
 ## License
 

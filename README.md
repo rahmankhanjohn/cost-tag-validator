@@ -1,45 +1,54 @@
 # cost-tag-validator
 
-![Tests](https://github.com/rahmankhanjohn/cost-tag-validator/actions/workflows/test.yml/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-[![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/rahmankhanjohn/badge.svg)](https://hub.xerj.org/contributors/rahmankhanjohn)
-![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)
+![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
-![Tests: 20](https://img.shields.io/badge/tests-20%20passing-brightgreen.svg)
-![GitHub stars](https://img.shields.io/github/stars/rahmankhanjohn/cost-tag-validator?style=social)
-![Last commit](https://img.shields.io/github/last-commit/rahmankhanjohn/cost-tag-validator)
 
+Validates the 5-key cost tagging taxonomy against Terraform, Helm, and YAML files before finance asks for cost per customer.
 
-Check the tagging taxonomy before finance asks you for cost per customer.
+## The taxonomy
 
-FinOps tagging taxonomy validator; Terraform/Helm/YAML
-
-## Quick Start
-
-```bash
-# Clone
-git clone https://github.com/rahmankhanjohn/cost-tag-validator.git
-cd cost-tag-validator
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run tests
-pytest -v
+```
+tenant_id    cust_88213        direct customer attribution
+environment  prod              split production from everything else
+service      checkout-api      which workload
+cost_center  eng-42            finance rollup
+owner        team-payments     accountability
+tenancy      shared|dedicated  shared resources need a split method
 ```
 
+## How to run
+
+The script uses only the Python standard library. No pip install required.
+
+```bash
+# Scan a directory
+python cost_tag_validator.py ./infrastructure/terraform
+
+# Machine-readable output
+python cost_tag_validator.py ./infrastructure/terraform --json
+
+# One paste-ready summary line
+python cost_tag_validator.py ./infrastructure/terraform --report
+
+# Scan current directory
+python cost_tag_validator.py
+```
+
+Exit code 0 if all tagged, 1 if problems found.
 
 ## Documentation
+
 - [Architecture](ARCHITECTURE.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md)
 - [Changelog](CHANGELOG.md)
 
-This tool is discussed in [Article 41](https://linkedin.com/in/rahmankhanjohn).
-
 ## License
+
 MIT License - see [LICENSE](LICENSE)
 
 ## Author
+
 Rahman Khan | Products and Solutions at Pico Public Cloud
 [LinkedIn](https://linkedin.com/in/rahmankhanjohn) | [GitHub](https://github.com/rahmankhanjohn)

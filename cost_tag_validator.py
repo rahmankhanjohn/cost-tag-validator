@@ -176,7 +176,6 @@ def main(argv=None):
         if problems:
             parts.append('%d resources are missing keys.' % len(problems))
         parts.append('Checked %s.' % time.strftime('%Y-%m-%d'))
-        parts.append('Tool: https://github.com/rahmankhanjohn/cost-tag-validator')
         print(' '.join(parts))
         return 1 if problems or case_conflicts else 0
 
