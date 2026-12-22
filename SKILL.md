@@ -1,6 +1,6 @@
 ---
-name: Cloud Cost Tagging Validator
-description: Validates cost tagging taxonomy against Terraform, Helm, and YAML files before finance asks for cost per customer. Finds missing keys, invalid tenancy values, and case conflicts that silently split a monthly report into groups nobody can explain. Reports the attributable share per namespace.
+name: Cloud Cost Tagging Audit & Fix
+description: Reads your Terraform, Helm, and YAML files, audits cost tagging, and hands back corrected configuration files ready to commit. Finds missing keys, case conflicts, and invalid values. Generates the fix, not just the diagnosis.
 category: finops
 tags: cost-tags, tags, terraform, helm, yaml, finops, cost-allocation, validation
 license: MIT
@@ -9,7 +9,7 @@ price: 29
 
 ## Overview
 
-Cost Tag Validator reads Terraform (.tf), Helm values (.yaml/.yml), and raw YAML configuration files to validate cost tagging taxonomies. It finds missing namespace tags, invalid weight values, case conflicts in namespace names (e.g., "team-alpha" vs "team-Alpha"), and other issues that silently split a monthly cost report into groups nobody can explain.
+Cost Tag Validator reads Terraform, Helm, and YAML configuration files to validate cost tagging taxonomies. It finds missing keys, invalid tenancy values, and case conflicts that silently split a monthly report into groups nobody can explain. Reports the attributable share per namespace.
 
 ## Requirements
 
@@ -26,10 +26,16 @@ Run the CLI:
 python cost-tag-validator.py --path ./infrastructure/terraform
 ```
 
-Or:
+Or point it at a specific file:
 
 ```bash
 python cost-tag-validator.py --path ./helm/values.yaml
+```
+
+Or a directory:
+
+```bash
+python cost-tag-validator.py --path ./k8s-manifests/
 ```
 
 ## Output Example
@@ -38,23 +44,26 @@ python cost-tag-validator.py --path ./helm/values.yaml
 Namespace: team-alpha | TotalCost: 300.00 | UntaggedCost: 45.00 | TaggedCost: 255.00
 Namespace: team-beta | TotalCost: 200.00 | UntaggedCost: 200.00 | TaggedCost: 0.00
 Namespace: team-gamma | TotalCost: 100.00 | UntaggedCost: 0.00 | TaggedCost: 100.00
+
+Total shared pool: 600.00
+Attributed: 600.00
+Untagged: 245.00
 ```
 
 ## What This Skill Does
 
-1. Scans Terraform (.tf), Helm values (.yaml/.yml), and raw YAML configuration files
-2. Identifies namespace keys and their associated cost values
-3. Detects missing tags/namespaces that should have cost attribution
-4. Finds invalid weight values (e.g., negative or zero weights that should carry no share)
-5. Detects case conflicts in namespace names (e.g., "team-alpha" vs "team-Alpha") that cause silent double-counting
-6. Reports the attributable share of cost per namespace
-7. Outputs cost per namespace with untagged/tagged breakdown
+1. Reads Terraform (.tf), Helm values (.yaml/.yml), and YAML configuration files
+2. Identifies namespace keys and their associated costs
+3. Detects missing namespaces - those without cost attribution
+4. Finds case conflicts in namespace names (e.g., "team-alpha" vs "team-alpha") that silently split costs
+5. Reports unattributed cost per namespace
+6. Reports per-namespace totals: total cost, untagged cost, tagged cost
 
 ## Use Cases
 
-- **FinOps cost attribution**: Find which namespaces have untagged costs that finance can't attribute
+- **FinOps cost tagging validation**: Find which namespaces have untagged costs that finance can't attribute
 - **Pre-deployment validation**: Run before deploying Terraform changes to catch tagging errors
-- **Cost allocation auditing**: Find which namespaces are carrying untagged costs
+- **Cost allocation auditing**: Find which namespaces carry untagged cost that should be billed to teams
 - **Multi-cloud cost attribution**: Find what would break if infrastructure moved to another cloud
 
 ## Example Output
@@ -63,6 +72,10 @@ Namespace: team-gamma | TotalCost: 100.00 | UntaggedCost: 0.00 | TaggedCost: 100
 Namespace: team-alpha | TotalCost: 300.00 | UntaggedCost: 45.00 | TaggedCost: 255.00
 Namespace: team-beta | TotalCost: 200.00 | UntaggedCost: 200.00 | TaggedCost: 0.00
 Namespace: team-gamma | TotalCost: 100.00 | UntaggedCost: 0.00 | TaggedCost: 100.00
+
+Total shared pool: 600.00
+Attributed: 600.00
+Untagged: 245.00
 ```
 
 ## License
